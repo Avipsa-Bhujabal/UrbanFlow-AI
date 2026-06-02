@@ -1,0 +1,23 @@
+services:
+  api:
+    build: .
+    command: uvicorn src.api.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+    environment:
+      - URBANFLOW_BASE_DIR=/app
+
+  dashboard:
+    build: .
+    command: streamlit run src/dashboard/app.py --server.address 0.0.0.0 --server.port 8501
+    ports:
+      - "8501:8501"
+    volumes:
+      - .:/app
+    environment:
+      - URBANFLOW_BASE_DIR=/app
+      - URBANFLOW_API_URL=http://api:8000
+    depends_on:
+      - api

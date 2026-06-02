@@ -1,0 +1,65 @@
+from __future__ import annotations
+
+from functools import lru_cache
+
+import pandas as pd
+from fastapi import FastAPI
+from pydantic import BaseModel, Field
+
+from src.models.train import FEATURE_COLUMNS, load_model
+from src.utils.io import read_table
+from src.utils.paths import GOLD_DIR, MODEL_PATH
+
+
+app = FastAPI(title="UrbanFlow AI API", version="0.1.0")
+
+
+class DemandPredictionRequest(BaseModel):
+    pickup_zone: str = Field(examples=["Midtown"])
+    pickup_hour: int = Field(ge=0, le=23, examples=[8])
+    day_of_week: int = Field(ge=0, le=6, examples=[1])
+    is_weekend: int = Field(ge=0, le=1, examples=[0])
+    rush_hour_flag: int = Field(ge=0, le=1, examples=[1])
+    weather_condition: str = Field(examples=["rain"])
+    temperature_f: float = Field(examples=[48.0])
+    precipitation_in: float = Field(ge=0, examples=[0.1])
+    avg_trip_duration: float = Field(gt=0, examples=[22.5])
+    congestion_score: float = Field(ge=0, examples=[14.2])
+
+
+@lru_cache(maxsize=1)
+def _demand_by_zone() -> pd.DataFrame:
+    return read_table(GOLD_DIR / "demand_by_zone")
+
+
+@lru_cache(maxsize=1)
+def _congestion() -> pd.DataFrame:
+    return read_table(GOLD_DIR / "congestion_top_zones")
+
+
+@lru_cache(maxsize=1)
+def _model():
+    return load_model(MODEL_PATH)
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok", "service": "urbanflow-ai"}
+
+
+@app.get("/zones/demand")
+def zones_demand(limit: int = 25) -> list[dict]:
+    df = _demand_by_zone().head(limit)
+    return df.to_dict(orient="records")
+
+
+@app.post("/predict/demand")
+def predict_demand(payload: DemandPredictionRequest) -> dict[str, float | str]:
+    row = pd.DataFrame([payload.model_dump()])[FEATURE_COLUMNS]
+    prediction = max(0.0, float(_model().predict(row)[0]))
+    return {"pickup_zone": payload.pickup_zone, "predicted_hourly_demand": round(prediction, 2)}
+
+
+@app.get("/congestion/top-zones")
+def congestion_top_zones(limit: int = 10) -> list[dict]:
+    return _congestion().head(limit).to_dict(orient="records")
