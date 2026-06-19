@@ -23,8 +23,8 @@ data/raw -> data/bronze -> data/silver -> data/gold
 
 ## What It Includes
 
-- Ingestion for taxi, weather, and transit-style delay CSV/parquet data.
-- Synthetic sample data generation when real datasets are not present.
+- Mode-aware ingestion for real or synthetic taxi, weather, and transit-style delay data.
+- Synthetic fallback with clear warnings when requested real datasets are unavailable.
 - Delta Lake-style folder layout for bronze, silver, and gold tables.
 - Cleaning for timestamps, zones, missing values, fares, distances, and trip duration.
 - Feature engineering for pickup hour, weekday/weekend, rush hour, weather condition, demand by zone, average trip duration, and congestion score.
@@ -41,6 +41,9 @@ data/raw -> data/bronze -> data/silver -> data/gold
 urbanflow-ai/
   data/
     raw/
+      taxi/
+      weather/
+      transit/
     bronze/
     silver/
     gold/
@@ -63,7 +66,6 @@ urbanflow-ai/
 ## Local Setup
 
 ```bash
-cd urbanflow-ai
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
@@ -75,13 +77,73 @@ Optional Spark/Delta dependencies are split out because PySpark is large:
 pip install -r requirements-spark.txt
 ```
 
-Run the full pipeline:
+Run the full pipeline with synthetic data (the default):
 
 ```bash
+python -m src.pipeline --data-mode synthetic
+```
+
+The mode can also be set with `URBANFLOW_DATA_MODE=synthetic` or `URBANFLOW_DATA_MODE=real`.
+
+## Real Data Ingestion
+
+Official dataset sources:
+
+- [NYC TLC Trip Record Data](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page)
+- [NOAA Climate Data Online](https://www.ncei.noaa.gov/cdo-web/)
+- [New York State MTA Open Data](https://data.ny.gov/browse?Dataset-Information_Agency=Metropolitan+Transportation+Authority)
+
+Place downloaded files in these locations:
+
+```text
+data/raw/taxi/       NYC TLC CSV or parquet files
+data/raw/weather/    NOAA-style CSV or parquet files
+data/raw/transit/    Optional MTA/transit delay CSV or parquet files
+```
+
+Multiple files in each directory are combined. Files with other extensions are ignored.
+
+Run the real-data path:
+
+```bash
+python -m src.pipeline --data-mode real
+```
+
+PowerShell environment configuration:
+
+```powershell
+$env:URBANFLOW_DATA_MODE = "real"
 python -m src.pipeline
 ```
 
-If `data/raw/` does not contain taxi, weather, or delay files, the pipeline creates synthetic data automatically.
+If taxi or weather files are missing, the pipeline emits a clear `RuntimeWarning` and runs the coherent synthetic dataset instead. Transit data is optional; when it is absent, the pipeline warns and supplies synthetic transit delays so existing congestion features remain available.
+
+### Expected Columns
+
+NYC TLC taxi normalization accepts common yellow/green taxi names:
+
+- Pickup: `tpep_pickup_datetime`, `lpep_pickup_datetime`, or `pickup_datetime`
+- Dropoff: `tpep_dropoff_datetime`, `lpep_dropoff_datetime`, or `dropoff_datetime`
+- Zones: `PULocationID` and `DOLocationID`, or `pickup_zone` and `dropoff_zone`
+- Measures: `passenger_count`, `trip_distance`, and `fare_amount` or `total_amount`
+
+Taxi records are normalized to `trip_id`, pickup/dropoff timestamps and zones, passenger count, distance, and fare.
+
+NOAA-style weather files accept `DATE`, `NAME`/`STATION`, `TAVG`/`TMP`, `PRCP`, and `AWND`, plus equivalent descriptive names. Output contains:
+
+```text
+date, hour, location, weather_condition, temp, precipitation, wind
+```
+
+Compatibility fields `timestamp`, `temperature_f`, and `precipitation_in` remain available to the existing feature pipeline. NOAA `TMP` encoded values are interpreted as tenths of degrees Celsius and converted to Fahrenheit; other temperature columns should use Fahrenheit.
+
+Transit files accept aliases such as `route_id`, `station`, `delay`, and `event_time`. Output contains:
+
+```text
+route, zone, delay_minutes, timestamp
+```
+
+An optional `incident_count` is retained when available.
 
 Start the API:
 

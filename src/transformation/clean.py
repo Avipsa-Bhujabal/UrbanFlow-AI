@@ -31,6 +31,14 @@ def clean_weather(df: pd.DataFrame) -> pd.DataFrame:
     df["timestamp"] = pd.to_datetime(df["timestamp"], errors="coerce").dt.floor("h")
     df["temperature_f"] = pd.to_numeric(df.get("temperature_f"), errors="coerce")
     df["precipitation_in"] = pd.to_numeric(df.get("precipitation_in"), errors="coerce").fillna(0)
+    df["temp"] = pd.to_numeric(df.get("temp", df["temperature_f"]), errors="coerce")
+    df["precipitation"] = pd.to_numeric(
+        df.get("precipitation", df["precipitation_in"]), errors="coerce"
+    ).fillna(0)
+    df["wind"] = pd.to_numeric(df.get("wind", pd.Series(0, index=df.index)), errors="coerce").fillna(0)
+    df["location"] = df.get("location", pd.Series("New York City", index=df.index)).fillna("New York City")
+    df["date"] = df["timestamp"].dt.date
+    df["hour"] = df["timestamp"].dt.hour
     df["weather_condition"] = df.get("weather_condition", "unknown").fillna("unknown").astype(str).str.lower()
     df = df.dropna(subset=["timestamp", "temperature_f"])
     return df.drop_duplicates("timestamp").reset_index(drop=True)
@@ -40,6 +48,7 @@ def clean_transit_delays(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
     df["timestamp"] = pd.to_datetime(df["timestamp"], errors="coerce").dt.floor("h")
     df["zone"] = df["zone"].fillna("Unknown").astype(str).str.strip().str.title()
+    df["route"] = df.get("route", pd.Series("Unknown", index=df.index)).fillna("Unknown").astype(str).str.strip()
     df["delay_minutes"] = pd.to_numeric(df.get("delay_minutes"), errors="coerce").fillna(0).clip(lower=0)
     df["incident_count"] = pd.to_numeric(df.get("incident_count"), errors="coerce").fillna(0).clip(lower=0)
     df = df.dropna(subset=["timestamp"])

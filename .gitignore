@@ -6,6 +6,12 @@ venv/
 mlruns/
 data/raw/*.csv
 data/raw/*.parquet
+data/raw/taxi/*
+data/raw/weather/*
+data/raw/transit/*
+!data/raw/taxi/.gitkeep
+!data/raw/weather/.gitkeep
+!data/raw/transit/.gitkeep
 data/bronze/
 data/silver/
 data/gold/

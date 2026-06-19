@@ -11,6 +11,9 @@ def project_root() -> Path:
 ROOT = project_root()
 DATA_DIR = ROOT / "data"
 RAW_DIR = DATA_DIR / "raw"
+RAW_TAXI_DIR = RAW_DIR / "taxi"
+RAW_WEATHER_DIR = RAW_DIR / "weather"
+RAW_TRANSIT_DIR = RAW_DIR / "transit"
 BRONZE_DIR = DATA_DIR / "bronze"
 SILVER_DIR = DATA_DIR / "silver"
 GOLD_DIR = DATA_DIR / "gold"
@@ -21,5 +24,15 @@ METRICS_PATH = OUTPUTS_DIR / "model_metrics.json"
 
 
 def ensure_directories() -> None:
-    for path in [RAW_DIR, BRONZE_DIR, SILVER_DIR, GOLD_DIR, OUTPUTS_DIR, POWERBI_DIR]:
+    for path in [
+        RAW_DIR,
+        RAW_TAXI_DIR,
+        RAW_WEATHER_DIR,
+        RAW_TRANSIT_DIR,
+        BRONZE_DIR,
+        SILVER_DIR,
+        GOLD_DIR,
+        OUTPUTS_DIR,
+        POWERBI_DIR,
+    ]:
         path.mkdir(parents=True, exist_ok=True)

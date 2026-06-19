@@ -1,14 +1,18 @@
 from __future__ import annotations
 
+import argparse
+
+from src.config import DataMode, get_data_mode
 from src.features.build_features import build_gold
 from src.ingestion.ingest import ingest_all
 from src.models.train import train_model
 from src.transformation.clean import build_silver
 
 
-def run_pipeline(train: bool = True) -> None:
-    print("Ingesting raw files into bronze...")
-    ingest_all()
+def run_pipeline(train: bool = True, data_mode: str | DataMode | None = None) -> None:
+    mode = get_data_mode(data_mode)
+    print(f"Ingesting {mode} files into bronze...")
+    ingest_all(data_mode=mode)
     print("Cleaning bronze into silver...")
     build_silver()
     print("Building gold marts and Power BI CSV exports...")
@@ -20,4 +24,13 @@ def run_pipeline(train: bool = True) -> None:
 
 
 if __name__ == "__main__":
-    run_pipeline()
+    parser = argparse.ArgumentParser(description="Run the UrbanFlow AI data pipeline.")
+    parser.add_argument(
+        "--data-mode",
+        choices=["synthetic", "real"],
+        default=None,
+        help="Use synthetic data or real files from data/raw subdirectories.",
+    )
+    parser.add_argument("--no-train", action="store_true", help="Build data layers without training the model.")
+    args = parser.parse_args()
+    run_pipeline(train=not args.no_train, data_mode=args.data_mode)
