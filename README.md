@@ -5,22 +5,24 @@ UrbanFlow AI is an end-to-end city mobility analytics platform built around NYC-
 ## Architecture
 
 ```text
-CSV / parquet inputs
-        |
-        v
-data/raw -> data/bronze -> data/silver -> data/gold
-                              |
-                              v
-              features + H3/zone/OD gold marts
-                              |
-             +----------------+----------------+
-             v                                 v
-      scikit-learn + MLflow              FastAPI / Streamlit
-             |
-             +------------------+
-             v                  v
-      Power BI CSVs       Folium HTML maps
+NYC TLC + NOAA + optional transit files
+                    |
+             [data_mode selector] <--- synthetic fallback
+                    |
+                  raw
+                    |
+          bronze -> silver -> features
+                              /      \
+                         core gold   GIS/H3 gold
+                            |          |
+              +-------------+----------+-------------+
+              |             |          |             |
+        MLflow training  FastAPI   Folium maps   Power BI CSVs
+              |             |
+        saved RF model -----+-----> Streamlit
 ```
+
+See [Architecture Documentation](docs/architecture.md) for the Mermaid system diagram, component responsibilities, end-to-end data flow, and production design rationale.
 
 ## What It Includes
 
