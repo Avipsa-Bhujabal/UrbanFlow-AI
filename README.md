@@ -321,6 +321,8 @@ outputs/powerbi/
 
 Import these files into Power BI Desktop and relate them by `pickup_zone` and `pickup_hour_ts`.
 
+See the complete [Power BI Dashboard Guide](docs/powerbi_dashboard_guide.md) for CSV connection steps, data modeling, DAX measures, and the three-page report specification.
+
 ## Screenshots
 
 Add screenshots here after running the dashboard:
@@ -329,6 +331,12 @@ Add screenshots here after running the dashboard:
 - `outputs/screenshots/demand-by-zone.png`
 - `outputs/screenshots/congestion-trends.png`
 - `outputs/screenshots/prediction-form.png`
+
+Power BI report screenshot placeholders:
+
+- `docs/screenshots/powerbi-executive-overview.png`
+- `docs/screenshots/powerbi-zone-demand-congestion.png`
+- `docs/screenshots/powerbi-forecasting-model-insights.png`
 
 ## Resume Bullet Points
 
