@@ -1,0 +1,6 @@
+-r requirements.txt
+geopandas>=0.14,<2
+shapely>=2,<3
+folium>=0.15,<1
+h3>=4,<5
+pydeck>=0.9,<1

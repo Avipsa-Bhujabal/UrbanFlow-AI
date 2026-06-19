@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-import re
 from collections.abc import Iterable
 
 import numpy as np
 import pandas as pd
+
+from src.utils.geo import ensure_trip_coordinates
 
 
 def _column_lookup(df: pd.DataFrame) -> dict[str, str]:
@@ -75,13 +76,45 @@ def normalize_taxi_data(df: pd.DataFrame) -> pd.DataFrame:
     generated_ids = pd.Series(np.arange(1, len(df) + 1), index=df.index)
     trip_ids = trip_ids.where(trip_ids.notna(), generated_ids)
 
-    return pd.DataFrame(
+    normalized = pd.DataFrame(
         {
             "trip_id": trip_ids,
             "pickup_datetime": pd.to_datetime(pickup, errors="coerce"),
             "dropoff_datetime": pd.to_datetime(dropoff, errors="coerce"),
             "pickup_zone": _zone_values(pickup_zone),
             "dropoff_zone": _zone_values(dropoff_zone),
+            "pickup_latitude": pd.to_numeric(
+                _series(
+                    df,
+                    ["pickup_latitude", "pickup_lat", "pu_latitude", "start_latitude"],
+                    field_name="pickup latitude",
+                ),
+                errors="coerce",
+            ),
+            "pickup_longitude": pd.to_numeric(
+                _series(
+                    df,
+                    ["pickup_longitude", "pickup_lon", "pickup_lng", "pu_longitude", "start_longitude"],
+                    field_name="pickup longitude",
+                ),
+                errors="coerce",
+            ),
+            "dropoff_latitude": pd.to_numeric(
+                _series(
+                    df,
+                    ["dropoff_latitude", "dropoff_lat", "do_latitude", "end_latitude"],
+                    field_name="dropoff latitude",
+                ),
+                errors="coerce",
+            ),
+            "dropoff_longitude": pd.to_numeric(
+                _series(
+                    df,
+                    ["dropoff_longitude", "dropoff_lon", "dropoff_lng", "do_longitude", "end_longitude"],
+                    field_name="dropoff longitude",
+                ),
+                errors="coerce",
+            ),
             "passenger_count": pd.to_numeric(
                 _series(df, ["passenger_count", "passengers"], default=1, field_name="passenger count"),
                 errors="coerce",
@@ -96,6 +129,7 @@ def normalize_taxi_data(df: pd.DataFrame) -> pd.DataFrame:
             ),
         }
     )
+    return ensure_trip_coordinates(normalized)
 
 
 def _noaa_numeric(values: pd.Series, *, encoded_tenths: bool = False) -> pd.Series:

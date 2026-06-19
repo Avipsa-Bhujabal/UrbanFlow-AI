@@ -9,6 +9,7 @@ services:
     environment:
       - URBANFLOW_BASE_DIR=/app
       - URBANFLOW_DATA_MODE=${URBANFLOW_DATA_MODE:-synthetic}
+      - URBANFLOW_H3_RESOLUTION=${URBANFLOW_H3_RESOLUTION:-8}
 
   dashboard:
     build: .
@@ -21,5 +22,6 @@ services:
       - URBANFLOW_BASE_DIR=/app
       - URBANFLOW_API_URL=http://api:8000
       - URBANFLOW_DATA_MODE=${URBANFLOW_DATA_MODE:-synthetic}
+      - URBANFLOW_H3_RESOLUTION=${URBANFLOW_H3_RESOLUTION:-8}
     depends_on:
       - api

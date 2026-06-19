@@ -20,8 +20,10 @@ outputs/*.joblib
 outputs/*.json
 outputs/*.png
 outputs/powerbi/
+outputs/maps/*.html
 !data/bronze/.gitkeep
 !data/silver/.gitkeep
 !data/gold/.gitkeep
 !outputs/.gitkeep
 !outputs/powerbi/.gitkeep
+!outputs/maps/.gitkeep

@@ -22,19 +22,25 @@ def test_normalize_nyc_tlc_taxi_schema():
 
     normalized = normalize_taxi_data(raw)
 
-    assert list(normalized.columns) == [
+    assert {
         "trip_id",
         "pickup_datetime",
         "dropoff_datetime",
         "pickup_zone",
         "dropoff_zone",
+        "pickup_latitude",
+        "pickup_longitude",
+        "dropoff_latitude",
+        "dropoff_longitude",
         "passenger_count",
         "trip_distance",
         "fare_amount",
-    ]
+    }.issubset(normalized.columns)
     assert normalized.loc[0, "pickup_zone"] == "TLC Zone 161"
     assert normalized.loc[0, "dropoff_zone"] == "TLC Zone 230"
     assert normalized.loc[0, "trip_id"] == 1
+    assert 40.45 <= normalized.loc[0, "pickup_latitude"] <= 41.0
+    assert -74.3 <= normalized.loc[0, "pickup_longitude"] <= -73.65
 
 
 def test_normalize_noaa_weather_schema():

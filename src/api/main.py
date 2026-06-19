@@ -38,6 +38,21 @@ def _congestion() -> pd.DataFrame:
 
 
 @lru_cache(maxsize=1)
+def _h3_demand() -> pd.DataFrame:
+    return read_table(GOLD_DIR / "gold_h3_demand")
+
+
+@lru_cache(maxsize=1)
+def _geo_hotspots() -> pd.DataFrame:
+    return read_table(GOLD_DIR / "gold_congestion_hotspots")
+
+
+@lru_cache(maxsize=1)
+def _od_flows() -> pd.DataFrame:
+    return read_table(GOLD_DIR / "gold_od_flows")
+
+
+@lru_cache(maxsize=1)
 def _model():
     return load_model(MODEL_PATH)
 
@@ -63,3 +78,18 @@ def predict_demand(payload: DemandPredictionRequest) -> dict[str, float | str]:
 @app.get("/congestion/top-zones")
 def congestion_top_zones(limit: int = 10) -> list[dict]:
     return _congestion().head(limit).to_dict(orient="records")
+
+
+@app.get("/geo/h3-demand")
+def geo_h3_demand(limit: int = 100) -> list[dict]:
+    return _h3_demand().head(limit).to_dict(orient="records")
+
+
+@app.get("/geo/congestion-hotspots")
+def geo_congestion_hotspots(limit: int = 100) -> list[dict]:
+    return _geo_hotspots().head(limit).to_dict(orient="records")
+
+
+@app.get("/geo/od-flows")
+def geo_od_flows(limit: int = 100) -> list[dict]:
+    return _od_flows().head(limit).to_dict(orient="records")

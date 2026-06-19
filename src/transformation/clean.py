@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pandas as pd
 
+from src.utils.geo import ensure_trip_coordinates
 from src.utils.io import read_table, write_delta_style
 from src.utils.paths import BRONZE_DIR, SILVER_DIR, ensure_directories
 
@@ -23,7 +24,7 @@ def clean_taxi_trips(df: pd.DataFrame) -> pd.DataFrame:
         & (df["fare_amount"].between(1, 500))
     ]
     df["pickup_hour_ts"] = df["pickup_datetime"].dt.floor("h")
-    return df.reset_index(drop=True)
+    return ensure_trip_coordinates(df).reset_index(drop=True)
 
 
 def clean_weather(df: pd.DataFrame) -> pd.DataFrame:

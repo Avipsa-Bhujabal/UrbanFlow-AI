@@ -3,14 +3,20 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from src.features.geospatial import add_h3_indexes, build_geospatial_gold_tables, export_folium_maps
 from src.utils.io import export_csv, read_table, write_delta_style
-from src.utils.paths import GOLD_DIR, POWERBI_DIR, SILVER_DIR, ensure_directories
+from src.utils.paths import GOLD_DIR, MAPS_DIR, POWERBI_DIR, SILVER_DIR, ensure_directories
 
 
 RUSH_HOURS = {7, 8, 9, 16, 17, 18, 19}
 
 
-def build_feature_table(taxi: pd.DataFrame, weather: pd.DataFrame, delays: pd.DataFrame) -> pd.DataFrame:
+def build_feature_table(
+    taxi: pd.DataFrame,
+    weather: pd.DataFrame,
+    delays: pd.DataFrame,
+    h3_resolution: int | str | None = None,
+) -> pd.DataFrame:
     trips = taxi.copy()
     trips["pickup_hour"] = trips["pickup_datetime"].dt.hour
     trips["day_of_week"] = trips["pickup_datetime"].dt.dayofweek
@@ -41,7 +47,7 @@ def build_feature_table(taxi: pd.DataFrame, weather: pd.DataFrame, delays: pd.Da
         + trips["delay_minutes"] * 0.35
         + trips["incident_count"] * 1.5
     ).round(2)
-    return trips
+    return add_h3_indexes(trips, h3_resolution)
 
 
 def build_gold_tables(features: pd.DataFrame) -> dict[str, pd.DataFrame]:
@@ -95,7 +101,13 @@ def build_gold_tables(features: pd.DataFrame) -> dict[str, pd.DataFrame]:
     }
 
 
-def build_gold(silver_dir=SILVER_DIR, gold_dir=GOLD_DIR, powerbi_dir=POWERBI_DIR) -> dict[str, pd.DataFrame]:
+def build_gold(
+    silver_dir=SILVER_DIR,
+    gold_dir=GOLD_DIR,
+    powerbi_dir=POWERBI_DIR,
+    maps_dir=MAPS_DIR,
+    h3_resolution: int | str | None = None,
+) -> dict[str, pd.DataFrame]:
     ensure_directories()
     taxi = read_table(silver_dir / "taxi_trips")
     weather = read_table(silver_dir / "weather")
@@ -106,11 +118,13 @@ def build_gold(silver_dir=SILVER_DIR, gold_dir=GOLD_DIR, powerbi_dir=POWERBI_DIR
     weather["timestamp"] = pd.to_datetime(weather["timestamp"])
     delays["timestamp"] = pd.to_datetime(delays["timestamp"])
 
-    features = build_feature_table(taxi, weather, delays)
+    features = build_feature_table(taxi, weather, delays, h3_resolution=h3_resolution)
     tables = build_gold_tables(features)
+    tables.update(build_geospatial_gold_tables(features, resolution=h3_resolution))
     for name, df in tables.items():
         write_delta_style(df, gold_dir / name)
         export_csv(df, powerbi_dir / f"{name}.csv")
+    export_folium_maps(tables, maps_dir)
     return tables
 
 

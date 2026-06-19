@@ -11,9 +11,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     default-jre-headless \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt requirements-spark.txt ./
+COPY requirements.txt requirements-spark.txt requirements-gis.txt ./
 ARG INSTALL_SPARK=false
-RUN if [ "$INSTALL_SPARK" = "true" ]; then pip install -r requirements-spark.txt; else pip install -r requirements.txt; fi
+ARG INSTALL_GIS=false
+RUN pip install -r requirements.txt \
+    && if [ "$INSTALL_SPARK" = "true" ]; then pip install -r requirements-spark.txt; fi \
+    && if [ "$INSTALL_GIS" = "true" ]; then pip install -r requirements-gis.txt; fi
 
 COPY . .
 

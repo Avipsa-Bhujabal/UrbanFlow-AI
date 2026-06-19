@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 
 from src.utils.paths import RAW_DIR, ensure_directories
+from src.utils.geo import zone_centroid
 
 
 ZONES = [
@@ -40,6 +41,8 @@ def generate_sample_data(raw_dir: Path = RAW_DIR, rows: int = 2500, seed: int = 
     distance = np.clip(rng.gamma(shape=2.2, scale=2.1, size=rows) + airport * 4.0, 0.4, 28)
     duration = np.clip(distance * rng.normal(5.8, 1.1, rows) + rush * rng.normal(12, 4, rows), 4, 130)
     fare = np.clip(4.5 + distance * 3.1 + duration * 0.32 + airport * 12 + rng.normal(0, 4, rows), 5, 180)
+    pickup_centroids = np.array([zone_centroid(zone) for zone in pickup_zones])
+    dropoff_centroids = np.array([zone_centroid(zone) for zone in dropoff_zones])
 
     taxi = pd.DataFrame(
         {
@@ -48,6 +51,10 @@ def generate_sample_data(raw_dir: Path = RAW_DIR, rows: int = 2500, seed: int = 
             "dropoff_datetime": pickup_times + pd.to_timedelta(duration.round(1), unit="m"),
             "pickup_zone": pickup_zones,
             "dropoff_zone": dropoff_zones,
+            "pickup_latitude": pickup_centroids[:, 0] + rng.normal(0, 0.0025, rows),
+            "pickup_longitude": pickup_centroids[:, 1] + rng.normal(0, 0.0030, rows),
+            "dropoff_latitude": dropoff_centroids[:, 0] + rng.normal(0, 0.0025, rows),
+            "dropoff_longitude": dropoff_centroids[:, 1] + rng.normal(0, 0.0030, rows),
             "passenger_count": rng.integers(1, 5, rows),
             "trip_distance": distance.round(2),
             "fare_amount": fare.round(2),

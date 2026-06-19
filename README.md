@@ -11,14 +11,15 @@ CSV / parquet inputs
 data/raw -> data/bronze -> data/silver -> data/gold
                               |
                               v
-                   features + gold marts
+              features + H3/zone/OD gold marts
                               |
              +----------------+----------------+
              v                                 v
       scikit-learn + MLflow              FastAPI / Streamlit
              |
-             v
-      outputs/powerbi/*.csv
+             +------------------+
+             v                  v
+      Power BI CSVs       Folium HTML maps
 ```
 
 ## What It Includes
@@ -28,6 +29,8 @@ data/raw -> data/bronze -> data/silver -> data/gold
 - Delta Lake-style folder layout for bronze, silver, and gold tables.
 - Cleaning for timestamps, zones, missing values, fares, distances, and trip duration.
 - Feature engineering for pickup hour, weekday/weekend, rush hour, weather condition, demand by zone, average trip duration, and congestion score.
+- Optional H3, GeoPandas, Shapely, Folium, and PyDeck support with lightweight coordinate/grid fallbacks.
+- H3 demand, zone heatmap, congestion hotspot, and origin-destination flow marts.
 - Demand prediction model using scikit-learn Random Forest.
 - MLflow experiment tracking under `mlruns/`.
 - FastAPI endpoints for health, zone demand, demand prediction, and congestion rankings.
@@ -52,9 +55,11 @@ urbanflow-ai/
     ingestion/
     transformation/
     features/
+      geospatial.py
     models/
     api/
     dashboard/
+      pages/
     utils/
   tests/
   outputs/
@@ -77,11 +82,30 @@ Optional Spark/Delta dependencies are split out because PySpark is large:
 pip install -r requirements-spark.txt
 ```
 
+Optional GIS dependencies are installed separately so the base pipeline stays lightweight:
+
+```bash
+pip install -r requirements-gis.txt
+```
+
 Run the full pipeline with synthetic data (the default):
 
 ```bash
 python -m src.pipeline --data-mode synthetic
 ```
+
+Configure H3 resolution with a CLI argument or environment variable (default `8`):
+
+```bash
+python -m src.pipeline --data-mode synthetic --h3-resolution 8
+```
+
+```powershell
+$env:URBANFLOW_H3_RESOLUTION = "8"
+python -m src.pipeline
+```
+
+Without the optional `h3` package, the pipeline emits a warning and uses deterministic NYC grid cells so all base analytics continue to run. Installing `requirements-gis.txt` enables native H3 indexes and Folium map exports.
 
 The mode can also be set with `URBANFLOW_DATA_MODE=synthetic` or `URBANFLOW_DATA_MODE=real`.
 
@@ -145,6 +169,31 @@ route, zone, delay_minutes, timestamp
 
 An optional `incident_count` is retained when available.
 
+## GIS Analytics
+
+Taxi records carry pickup/dropoff latitude and longitude. Synthetic trips use realistic jitter around NYC zone centroids. Real TLC rows use supplied coordinates when available; otherwise known zone centroids or deterministic NYC-bounded centroids are assigned.
+
+The feature layer adds `pickup_h3` and `dropoff_h3`. The default H3 resolution is `8`, configurable from `0` through `15`.
+
+Geospatial gold exports are written to `outputs/powerbi/`:
+
+```text
+gold_h3_demand.csv
+gold_zone_heatmap.csv
+gold_congestion_hotspots.csv
+gold_od_flows.csv
+```
+
+With Folium installed, the pipeline also writes:
+
+```text
+outputs/maps/demand_heatmap.html
+outputs/maps/congestion_hotspots.html
+outputs/maps/od_flows.html
+```
+
+The Streamlit multipage application includes a **Geospatial Analytics** page with demand and congestion maps, top H3 cells, and OD route flows.
+
 Start the API:
 
 ```bash
@@ -176,6 +225,13 @@ docker compose build --build-arg INSTALL_SPARK=true
 docker compose up
 ```
 
+To include optional GIS packages in Docker:
+
+```bash
+docker compose build --build-arg INSTALL_GIS=true
+docker compose up
+```
+
 Services:
 
 - API: `http://localhost:8000`
@@ -188,6 +244,9 @@ Services:
 - `GET /zones/demand?limit=25`
 - `POST /predict/demand`
 - `GET /congestion/top-zones?limit=10`
+- `GET /geo/h3-demand?limit=100`
+- `GET /geo/congestion-hotspots?limit=100`
+- `GET /geo/od-flows?limit=100`
 
 Example prediction payload:
 
@@ -217,6 +276,10 @@ outputs/powerbi/
   demand_hourly.csv
   feature_table.csv
   kpis.csv
+  gold_h3_demand.csv
+  gold_zone_heatmap.csv
+  gold_congestion_hotspots.csv
+  gold_od_flows.csv
 ```
 
 Import these files into Power BI Desktop and relate them by `pickup_zone` and `pickup_hour_ts`.
@@ -236,6 +299,7 @@ Add screenshots here after running the dashboard:
 - Designed bronze, silver, and gold data pipelines for NYC-style taxi trips, weather, and transit delay data with data quality cleaning and feature engineering.
 - Developed a demand prediction model with experiment tracking and exposed model inference through a production-style FastAPI endpoint.
 - Created Power BI-ready gold exports and an interactive Streamlit dashboard for demand, congestion, and operational KPIs.
+- Engineered optional H3-based GIS analytics, Folium heatmaps, congestion hotspots, and origin-destination flow APIs while preserving a lightweight non-GIS execution path.
 
 ## Notes
 

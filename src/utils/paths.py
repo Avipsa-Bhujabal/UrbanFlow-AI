@@ -19,6 +19,7 @@ SILVER_DIR = DATA_DIR / "silver"
 GOLD_DIR = DATA_DIR / "gold"
 OUTPUTS_DIR = ROOT / "outputs"
 POWERBI_DIR = OUTPUTS_DIR / "powerbi"
+MAPS_DIR = OUTPUTS_DIR / "maps"
 MODEL_PATH = OUTPUTS_DIR / "demand_model.joblib"
 METRICS_PATH = OUTPUTS_DIR / "model_metrics.json"
 
@@ -34,5 +35,6 @@ def ensure_directories() -> None:
         GOLD_DIR,
         OUTPUTS_DIR,
         POWERBI_DIR,
+        MAPS_DIR,
     ]:
         path.mkdir(parents=True, exist_ok=True)
