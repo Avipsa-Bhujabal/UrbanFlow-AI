@@ -194,6 +194,43 @@ outputs/maps/od_flows.html
 
 The Streamlit multipage application includes a **Geospatial Analytics** page with demand and congestion maps, top H3 cells, and OD route flows.
 
+## Model Evaluation
+
+Training evaluates a mean-prediction baseline and the Random Forest on the same deterministic train/test split. Each model logs MAE, RMSE, and R2 in a nested MLflow run; the parent run records side-by-side comparison metrics.
+
+The latest synthetic-data evaluation used 1,560 training rows and 521 test rows:
+
+| Model | MAE | RMSE | R2 |
+| --- | ---: | ---: | ---: |
+| Mean baseline | 0.3385 | 0.4872 | -0.0003 |
+| Random Forest | 0.3486 | 0.4961 | -0.0373 |
+
+The mean baseline was better by `0.0101` MAE and `0.0089` RMSE. This is an important evaluation result rather than a hidden failure: the current synthetic hourly demand target has limited variance, so the Random Forest does not yet add predictive value. The Random Forest remains the serialized inference model to preserve the existing API and dashboard contract while richer real data is introduced.
+
+Training outputs:
+
+```text
+outputs/demand_model.joblib
+outputs/model_metrics.json
+outputs/model/feature_importance.csv
+mlruns/
+```
+
+Feature importance includes transformed feature names, their source feature, rank, and normalized importance. Inspect experiment runs locally with:
+
+```bash
+mlflow ui --backend-store-uri ./mlruns
+```
+
+### Model Limitations
+
+- Current reported metrics are based on synthetic data and do not represent real NYC demand performance.
+- Hourly zone demand is sparse and concentrated around small counts, making a mean predictor difficult to beat.
+- The current random split is useful for a first comparison but does not simulate future forecasting; production evaluation should use time-based backtesting.
+- Average trip duration and congestion can be contemporaneous signals. Forecasting use cases must ensure these values are available at prediction time to avoid leakage.
+- The Random Forest is not yet tuned with cross-validation and does not provide calibrated uncertainty intervals.
+- Production deployment would need drift monitoring, scheduled retraining, data-quality alerts, and performance slices by zone, weather, and time period.
+
 Start the API:
 
 ```bash
@@ -298,6 +335,7 @@ Add screenshots here after running the dashboard:
 - Built an end-to-end urban mobility analytics platform using Python, PySpark-ready Delta Lake-style layers, FastAPI, Streamlit, scikit-learn, MLflow, and Docker.
 - Designed bronze, silver, and gold data pipelines for NYC-style taxi trips, weather, and transit delay data with data quality cleaning and feature engineering.
 - Developed a demand prediction model with experiment tracking and exposed model inference through a production-style FastAPI endpoint.
+- Benchmarked a mean baseline against Random Forest with MLflow-tracked MAE, RMSE, and R2, plus exported feature-importance artifacts and documented model limitations.
 - Created Power BI-ready gold exports and an interactive Streamlit dashboard for demand, congestion, and operational KPIs.
 - Engineered optional H3-based GIS analytics, Folium heatmaps, congestion hotspots, and origin-destination flow APIs while preserving a lightweight non-GIS execution path.
 

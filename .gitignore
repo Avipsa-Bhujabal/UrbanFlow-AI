@@ -21,9 +21,11 @@ outputs/*.json
 outputs/*.png
 outputs/powerbi/
 outputs/maps/*.html
+outputs/model/*.csv
 !data/bronze/.gitkeep
 !data/silver/.gitkeep
 !data/gold/.gitkeep
 !outputs/.gitkeep
 !outputs/powerbi/.gitkeep
 !outputs/maps/.gitkeep
+!outputs/model/.gitkeep
