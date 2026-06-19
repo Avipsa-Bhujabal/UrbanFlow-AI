@@ -323,20 +323,26 @@ Import these files into Power BI Desktop and relate them by `pickup_zone` and `p
 
 See the complete [Power BI Dashboard Guide](docs/powerbi_dashboard_guide.md) for CSV connection steps, data modeling, DAX measures, and the three-page report specification.
 
-## Screenshots
+## Demo Preview
 
-Add screenshots here after running the dashboard:
+The repository includes a [Demo Assets Checklist](docs/demo_assets_checklist.md) with Windows capture instructions, quality standards, and standardized filenames. Image links below are intentional placeholders until the corresponding UrbanFlow view has been captured.
 
-- `outputs/screenshots/dashboard-kpis.png`
-- `outputs/screenshots/demand-by-zone.png`
-- `outputs/screenshots/congestion-trends.png`
-- `outputs/screenshots/prediction-form.png`
+| Demo asset | Placeholder | Status |
+| --- | --- | --- |
+| Streamlit dashboard | [`streamlit-dashboard.png`](docs/screenshots/streamlit-dashboard.png) | Ready to capture |
+| GIS demand heatmap | [`gis-demand-heatmap.png`](docs/screenshots/gis-demand-heatmap.png) | Requires optional GIS install |
+| FastAPI Swagger | [`fastapi-swagger.png`](docs/screenshots/fastapi-swagger.png) | Ready to capture |
+| MLflow experiment comparison | [`mlflow-experiment.png`](docs/screenshots/mlflow-experiment.png) | Ready after training |
+| Power BI dashboard | [`powerbi-dashboard.png`](docs/screenshots/powerbi-dashboard.png) | Build from the Power BI guide |
+| Pipeline folders and outputs | [`pipeline-folders-output.png`](docs/screenshots/pipeline-folders-output.png) | Ready to capture |
+| Airflow DAG | [`airflow-dag.png`](docs/screenshots/airflow-dag.png) | Future: Airflow not yet implemented |
+| Kafka streaming logs | [`kafka-streaming-logs.png`](docs/screenshots/kafka-streaming-logs.png) | Future: Kafka not yet implemented |
 
-Power BI report screenshot placeholders:
+Planned short demos:
 
-- `docs/screenshots/powerbi-executive-overview.png`
-- `docs/screenshots/powerbi-zone-demand-congestion.png`
-- `docs/screenshots/powerbi-forecasting-model-insights.png`
+- [`streamlit-dashboard-tour.gif`](docs/gifs/streamlit-dashboard-tour.gif)
+- [`pipeline-run.gif`](docs/gifs/pipeline-run.gif)
+- [`gis-map-interaction.gif`](docs/gifs/gis-map-interaction.gif)
 
 ## Resume Bullet Points
 
