@@ -23,6 +23,12 @@ flowchart LR
     MODE -->|synthetic mode or missing files| SYN
     SYN --> RAW
 
+    AIRFLOW[Optional Airflow DAG<br/>schedule, retries, logs, validation]
+    AIRFLOW -. orchestrates .-> RAW
+    AIRFLOW -. orchestrates .-> BRONZE
+    AIRFLOW -. orchestrates .-> SILVER
+    AIRFLOW -. orchestrates .-> GOLD
+
     subgraph Medallion[Medallion Data Pipeline]
         BRONZE[(Bronze<br/>normalized source records)]
         SILVER[(Silver<br/>cleaned and validated data)]
@@ -159,5 +165,6 @@ The project is intentionally laptop-friendly, but its boundaries mirror common p
 - **Baseline comparison and experiment tracking** make model quality measurable rather than assumed.
 - **Multiple serving contracts** support REST clients, operational dashboards, maps, and BI tools from shared gold data.
 - **Containerization and tests** provide repeatable execution and regression protection.
+- **Optional Airflow orchestration** adds scheduling, retries, observability, dependency management, and output validation without duplicating pipeline business logic.
 
 A production deployment would replace local folders with object storage and managed Delta tables, schedule the pipeline with an orchestrator, use a model registry, add authentication and observability, and deploy API/dashboard containers behind managed infrastructure. The current architecture keeps those migration paths clear without requiring cloud services for the first runnable version.

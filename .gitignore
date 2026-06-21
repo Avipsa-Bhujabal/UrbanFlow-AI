@@ -4,6 +4,8 @@ __pycache__/
 .venv/
 venv/
 mlruns/
+airflow/logs/*
+!airflow/logs/.gitkeep
 data/raw/*.csv
 data/raw/*.parquet
 data/raw/taxi/*

@@ -14,7 +14,7 @@ Do not commit credentials, local usernames, private filesystem paths, API keys, 
 | MLflow experiment | `docs/screenshots/mlflow-experiment.png` | Baseline and Random Forest nested runs with MAE/RMSE/R2 | Ready after model training |
 | Power BI dashboard | `docs/screenshots/powerbi-dashboard.png` | Executive Overview page with KPI cards, trend, zone chart, and map | Build using the Power BI guide |
 | Pipeline folders/output | `docs/screenshots/pipeline-folders-output.png` | Bronze/silver/gold folders and Power BI/model outputs | Ready after pipeline run |
-| Airflow DAG | `docs/screenshots/airflow-dag.png` | Successful UrbanFlow DAG graph/grid view | Future asset; Airflow is not currently implemented |
+| Airflow DAG | `docs/screenshots/airflow-dag.png` | Successful UrbanFlow DAG graph/grid view | Ready after optional Airflow start |
 | Kafka streaming logs | `docs/screenshots/kafka-streaming-logs.png` | Producer/consumer events with timestamps and clean logs | Future asset; Kafka is not currently implemented |
 
 Optional GIFs:
@@ -156,8 +156,8 @@ Use ScreenToGif, ShareX, or another trusted Windows recorder:
 ### Airflow and Kafka
 
 - Do not fabricate these screenshots from unrelated projects.
-- Capture them only after UrbanFlow has working Airflow/Kafka modules.
-- Airflow should show successful task states for the actual UrbanFlow DAG.
+- Airflow should show successful task states for the actual `urbanflow_daily_pipeline` DAG.
+- Capture Kafka only after UrbanFlow has working Kafka modules.
 - Kafka logs should show real UrbanFlow event schemas with secrets and personal data removed.
 
 ## Quality Gate

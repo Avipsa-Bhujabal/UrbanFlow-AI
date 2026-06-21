@@ -9,6 +9,13 @@ from src.utils.paths import GOLD_DIR, MAPS_DIR, POWERBI_DIR, SILVER_DIR, ensure_
 
 
 RUSH_HOURS = {7, 8, 9, 16, 17, 18, 19}
+CORE_GOLD_TABLES = ["feature_table", "demand_by_zone", "demand_hourly", "congestion_top_zones", "kpis"]
+GEOSPATIAL_GOLD_TABLES = [
+    "gold_h3_demand",
+    "gold_zone_heatmap",
+    "gold_congestion_hotspots",
+    "gold_od_flows",
+]
 
 
 def build_feature_table(
@@ -101,14 +108,10 @@ def build_gold_tables(features: pd.DataFrame) -> dict[str, pd.DataFrame]:
     }
 
 
-def build_gold(
+def _load_silver_features(
     silver_dir=SILVER_DIR,
-    gold_dir=GOLD_DIR,
-    powerbi_dir=POWERBI_DIR,
-    maps_dir=MAPS_DIR,
     h3_resolution: int | str | None = None,
-) -> dict[str, pd.DataFrame]:
-    ensure_directories()
+) -> pd.DataFrame:
     taxi = read_table(silver_dir / "taxi_trips")
     weather = read_table(silver_dir / "weather")
     delays = read_table(silver_dir / "transit_delays")
@@ -117,15 +120,63 @@ def build_gold(
     taxi["pickup_hour_ts"] = pd.to_datetime(taxi["pickup_hour_ts"])
     weather["timestamp"] = pd.to_datetime(weather["timestamp"])
     delays["timestamp"] = pd.to_datetime(delays["timestamp"])
+    return build_feature_table(taxi, weather, delays, h3_resolution=h3_resolution)
 
-    features = build_feature_table(taxi, weather, delays, h3_resolution=h3_resolution)
-    tables = build_gold_tables(features)
-    tables.update(build_geospatial_gold_tables(features, resolution=h3_resolution))
-    for name, df in tables.items():
-        write_delta_style(df, gold_dir / name)
-        export_csv(df, powerbi_dir / f"{name}.csv")
+
+def _write_gold_tables(tables: dict[str, pd.DataFrame], gold_dir=GOLD_DIR) -> dict[str, pd.DataFrame]:
+    for name, frame in tables.items():
+        write_delta_style(frame, gold_dir / name)
+    return tables
+
+
+def build_core_gold(
+    silver_dir=SILVER_DIR,
+    gold_dir=GOLD_DIR,
+    h3_resolution: int | str | None = None,
+) -> dict[str, pd.DataFrame]:
+    ensure_directories()
+    features = _load_silver_features(silver_dir, h3_resolution=h3_resolution)
+    return _write_gold_tables(build_gold_tables(features), gold_dir)
+
+
+def build_geospatial_gold(
+    gold_dir=GOLD_DIR,
+    maps_dir=MAPS_DIR,
+    h3_resolution: int | str | None = None,
+) -> dict[str, pd.DataFrame]:
+    ensure_directories()
+    features = read_table(gold_dir / "feature_table")
+    tables = build_geospatial_gold_tables(features, resolution=h3_resolution)
+    _write_gold_tables(tables, gold_dir)
     export_folium_maps(tables, maps_dir)
     return tables
+
+
+def export_powerbi_tables(
+    gold_dir=GOLD_DIR,
+    powerbi_dir=POWERBI_DIR,
+    table_names: list[str] | None = None,
+) -> dict[str, str]:
+    ensure_directories()
+    names = table_names or [*CORE_GOLD_TABLES, *GEOSPATIAL_GOLD_TABLES]
+    exports = {}
+    for name in names:
+        target = export_csv(read_table(gold_dir / name), powerbi_dir / f"{name}.csv")
+        exports[name] = str(target)
+    return exports
+
+
+def build_gold(
+    silver_dir=SILVER_DIR,
+    gold_dir=GOLD_DIR,
+    powerbi_dir=POWERBI_DIR,
+    maps_dir=MAPS_DIR,
+    h3_resolution: int | str | None = None,
+) -> dict[str, pd.DataFrame]:
+    core_tables = build_core_gold(silver_dir, gold_dir, h3_resolution=h3_resolution)
+    geospatial_tables = build_geospatial_gold(gold_dir, maps_dir, h3_resolution=h3_resolution)
+    export_powerbi_tables(gold_dir, powerbi_dir)
+    return {**core_tables, **geospatial_tables}
 
 
 if __name__ == "__main__":

@@ -277,6 +277,28 @@ Services:
 - API docs: `http://localhost:8000/docs`
 - Dashboard: `http://localhost:8501`
 
+## Optional Airflow Orchestration
+
+Airflow provides a production-style control plane for the existing batch pipeline: daily scheduling, task retries, dependency visibility, centralized logs, run history, and final output validation. It is optional and reuses the same Python functions as the local CLI, so `python -m src.pipeline` continues to work unchanged.
+
+The `urbanflow_daily_pipeline` DAG runs:
+
+```text
+raw validation -> bronze -> silver -> gold -> GIS -> ML -> Power BI exports -> validation
+```
+
+On Windows with Docker Desktop:
+
+```powershell
+$env:AIRFLOW_UID = "50000"
+$env:URBANFLOW_DATA_MODE = "synthetic"
+docker compose -f docker-compose.airflow.yml build
+docker compose -f docker-compose.airflow.yml up airflow-init
+docker compose -f docker-compose.airflow.yml up -d airflow-webserver airflow-scheduler
+```
+
+Open `http://localhost:8080` with the local demo credentials `admin` / `admin`, then unpause and trigger the DAG. See the complete [Airflow Guide](airflow/README.md) for real-data mode, optional GIS installation, CLI commands, logs, validation behavior, and shutdown instructions.
+
 ## API Endpoints
 
 - `GET /health`
@@ -337,7 +359,7 @@ The repository includes a [Demo Assets Checklist](docs/demo_assets_checklist.md)
 | MLflow experiment comparison | [`mlflow-experiment.png`](docs/screenshots/mlflow-experiment.png) | Ready after training |
 | Power BI dashboard | [`powerbi-dashboard.png`](docs/screenshots/powerbi-dashboard.png) | Build from the Power BI guide |
 | Pipeline folders and outputs | [`pipeline-folders-output.png`](docs/screenshots/pipeline-folders-output.png) | Ready to capture |
-| Airflow DAG | [`airflow-dag.png`](docs/screenshots/airflow-dag.png) | Future: Airflow not yet implemented |
+| Airflow DAG | [`airflow-dag.png`](docs/screenshots/airflow-dag.png) | Ready after optional Airflow start |
 | Kafka streaming logs | [`kafka-streaming-logs.png`](docs/screenshots/kafka-streaming-logs.png) | Future: Kafka not yet implemented |
 
 Planned short demos:

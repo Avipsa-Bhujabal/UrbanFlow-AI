@@ -8,7 +8,7 @@ Store final PNG screenshots here using the filenames defined in `docs/demo_asset
 - `mlflow-experiment.png`
 - `powerbi-dashboard.png`
 - `pipeline-folders-output.png`
-- `airflow-dag.png` (after Airflow is implemented)
+- `airflow-dag.png` (after a successful optional Airflow run)
 - `kafka-streaming-logs.png` (after Kafka is implemented)
 
 Power BI page-specific screenshots may also use:
