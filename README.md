@@ -40,6 +40,7 @@ See [Architecture Documentation](docs/architecture.md) for the Mermaid system di
 - CSV exports in `outputs/powerbi/` for Power BI import.
 - Docker Compose services for the API and dashboard.
 - Optional Redpanda/Kafka live-event simulation with producers, aggregation snapshots, APIs, and a Streamlit page.
+- UrbanFlow Copilot for grounded gold-table questions with local rules and optional OpenAI/Gemini refinement.
 
 ## Project Structure
 
@@ -67,10 +68,12 @@ urbanflow-ai/
     api/
     dashboard/
       pages/
+    copilot/
     utils/
   tests/
   outputs/
   README.md
+  .env.example
   requirements.txt
   docker-compose.yml
 ```
@@ -332,6 +335,73 @@ python -m streaming.producers.transit_delay_producer --interval 5
 
 View Redpanda Console at `http://localhost:8081`, the live dashboard at `http://localhost:8501`, and live API responses under `/live/*`. See the complete [Streaming Guide](streaming/README.md) for topic details, finite demo runs, smoke tests, output files, and reset commands.
 
+## UrbanFlow Copilot
+
+UrbanFlow Copilot answers common mobility questions from local CSV marts under `outputs/powerbi/`. It always performs a grounded local analysis first. With no API key, it uses deterministic rules; when an OpenAI or Gemini key is available, the selected provider can refine that grounded answer.
+
+No key is required:
+
+```powershell
+python -m src.pipeline --data-mode synthetic
+uvicorn src.api.main:app --reload --port 8000
+streamlit run src/dashboard/app.py
+```
+
+Open the **UrbanFlow Copilot** Streamlit page or call the API:
+
+```powershell
+$body = @{
+  question = "Which zones have the highest demand?"
+  max_results = 5
+} | ConvertTo-Json
+
+Invoke-RestMethod `
+  -Method Post `
+  -Uri "http://localhost:8000/copilot/ask" `
+  -ContentType "application/json" `
+  -Body $body
+```
+
+Supported local analyses include:
+
+- `Which zones have the highest demand?`
+- `Why is congestion increasing?`
+- `Which weather condition affects trip duration most?`
+- `What are the top congestion hotspots?`
+
+### Optional AI Provider Setup
+
+Copy the environment template and add a key only to your local `.env` file:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Then start FastAPI with the environment file:
+
+```powershell
+uvicorn src.api.main:app --reload --port 8000 --env-file .env
+```
+
+Alternatively, set environment variables for the current PowerShell session:
+
+```powershell
+$env:URBANFLOW_COPILOT_PROVIDER = "openai" # or gemini, local, auto
+$env:OPENAI_API_KEY = "your-local-key"
+# $env:GEMINI_API_KEY = "your-local-key"
+```
+
+Never commit `.env` or API keys. `.env` is ignored by Git, while `.env.example` contains names and blank values only. Model names are configurable through `OPENAI_MODEL` and `GEMINI_MODEL` so provider model changes do not require source edits.
+
+### Copilot Limitations
+
+- The local fallback recognizes a focused set of mobility intents; it is not a general SQL or dataframe agent.
+- Answers depend on the latest generated gold CSVs and can be stale until the batch pipeline is rerun.
+- Congestion and weather explanations are descriptive associations, not causal conclusions.
+- External providers receive the user's question, grounded aggregate answer, and source-table names when a key is enabled. Raw trip rows and API keys are not included in the prompt.
+- Provider availability, model names, quotas, costs, and response behavior are controlled by the provider.
+- Provider errors automatically return the local rule-based answer, which may be less conversational but remains reproducible.
+
 ## API Endpoints
 
 - `GET /health`
@@ -344,6 +414,7 @@ View Redpanda Console at `http://localhost:8081`, the live dashboard at `http://
 - `GET /live/demand?limit=100`
 - `GET /live/congestion?limit=100`
 - `GET /live/events/latest?limit=25`
+- `POST /copilot/ask`
 
 Example prediction payload:
 
@@ -413,6 +484,7 @@ Planned short demos:
 - Created Power BI-ready gold exports and an interactive Streamlit dashboard for demand, congestion, and operational KPIs.
 - Engineered optional H3-based GIS analytics, Folium heatmaps, congestion hotspots, and origin-destination flow APIs while preserving a lightweight non-GIS execution path.
 - Added an optional Kafka-compatible Redpanda layer with realistic event producers, stateful live aggregation, atomic serving snapshots, APIs, and real-time dashboard views.
+- Built a grounded mobility Copilot over local gold marts with deterministic analytics, optional OpenAI/Gemini refinement, API serving, and automatic provider fallback.
 
 ## Notes
 

@@ -84,6 +84,17 @@ flowchart LR
     PRODUCERS --> KAFKA --> CONSUMER --> LIVE
     LIVE --> API
     LIVE --> STREAMLIT
+
+    subgraph Copilot[Optional UrbanFlow Copilot]
+        RULES[Local rule-based<br/>gold-table analysis]
+        PROVIDER[OpenAI or Gemini<br/>only when key exists]
+    end
+
+    CSV --> RULES
+    RULES --> API
+    RULES --> STREAMLIT
+    RULES -. grounded context .-> PROVIDER
+    PROVIDER -. refined answer .-> RULES
 ```
 
 ## Component Responsibilities
@@ -144,6 +155,10 @@ The machine learning stage trains a mean-prediction baseline and a Random Forest
 
 Redpanda provides a Kafka-compatible local broker for `taxi_trips_live`, `weather_events_live`, and `transit_delays_live`. Independent producers emit realistic events while one consumer maintains in-memory demand, congestion, and H3 aggregates. Atomic CSV/JSON snapshots decouple Kafka consumption from FastAPI and Streamlit reads. The entire layer is optional: no Kafka package is imported by the batch pipeline.
 
+### Optional Copilot layer
+
+UrbanFlow Copilot reads only local Power BI-ready gold CSVs and computes deterministic answers for demand, congestion trends, weather-duration comparisons, and H3 hotspots. If an OpenAI or Gemini key is present, the question and grounded aggregate analysis can be sent for concise language refinement. Missing keys, network failures, or provider errors leave the local answer fully functional. Keys are read from environment variables and never stored in source code.
+
 ## End-to-End Data Flow
 
 1. The pipeline resolves `data_mode` and checks the expected raw subdirectories.
@@ -182,5 +197,6 @@ The project is intentionally laptop-friendly, but its boundaries mirror common p
 - **Containerization and tests** provide repeatable execution and regression protection.
 - **Optional Airflow orchestration** adds scheduling, retries, observability, dependency management, and output validation without duplicating pipeline business logic.
 - **Optional Kafka-compatible streaming** demonstrates event contracts, topic isolation, consumer aggregation, and real-time serving while keeping batch workloads independent.
+- **Grounded optional AI** separates deterministic analytics from provider-generated language, preserving reproducibility and a no-key execution path.
 
 A production deployment would replace local folders with object storage and managed Delta tables, schedule the pipeline with an orchestrator, use a model registry, add authentication and observability, and deploy API/dashboard containers behind managed infrastructure. The current architecture keeps those migration paths clear without requiring cloud services for the first runnable version.

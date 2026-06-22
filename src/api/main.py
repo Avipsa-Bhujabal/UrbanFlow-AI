@@ -8,6 +8,7 @@ import pandas as pd
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 
+from src.copilot import CopilotService
 from src.models.train import FEATURE_COLUMNS, load_model
 from src.utils.io import read_table
 from src.utils.paths import (
@@ -33,6 +34,11 @@ class DemandPredictionRequest(BaseModel):
     precipitation_in: float = Field(ge=0, examples=[0.1])
     avg_trip_duration: float = Field(gt=0, examples=[22.5])
     congestion_score: float = Field(ge=0, examples=[14.2])
+
+
+class CopilotQuestionRequest(BaseModel):
+    question: str = Field(min_length=3, max_length=500, examples=["Which zones have the highest demand?"])
+    max_results: int = Field(default=5, ge=1, le=10)
 
 
 @lru_cache(maxsize=1)
@@ -63,6 +69,11 @@ def _od_flows() -> pd.DataFrame:
 @lru_cache(maxsize=1)
 def _model():
     return load_model(MODEL_PATH)
+
+
+@lru_cache(maxsize=1)
+def _copilot() -> CopilotService:
+    return CopilotService()
 
 
 def _read_live_csv(path: Path, limit: int) -> list[dict]:
@@ -132,3 +143,8 @@ def live_events_latest(limit: int = 25) -> dict:
         return {"generated_at": None, "event_count": 0, "events": []}
     payload["events"] = payload.get("events", [])[:limit]
     return payload
+
+
+@app.post("/copilot/ask")
+def ask_copilot(payload: CopilotQuestionRequest) -> dict[str, object]:
+    return _copilot().ask(payload.question, payload.max_results).to_dict()
