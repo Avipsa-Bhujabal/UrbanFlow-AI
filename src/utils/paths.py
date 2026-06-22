@@ -21,9 +21,14 @@ OUTPUTS_DIR = ROOT / "outputs"
 POWERBI_DIR = OUTPUTS_DIR / "powerbi"
 MAPS_DIR = OUTPUTS_DIR / "maps"
 MODEL_DIR = OUTPUTS_DIR / "model"
+STREAMING_DIR = OUTPUTS_DIR / "streaming"
 MODEL_PATH = OUTPUTS_DIR / "demand_model.joblib"
 METRICS_PATH = OUTPUTS_DIR / "model_metrics.json"
 FEATURE_IMPORTANCE_PATH = MODEL_DIR / "feature_importance.csv"
+LIVE_DEMAND_PATH = STREAMING_DIR / "live_demand_by_zone.csv"
+LIVE_CONGESTION_PATH = STREAMING_DIR / "live_congestion_by_zone.csv"
+LIVE_H3_DEMAND_PATH = STREAMING_DIR / "live_h3_demand.csv"
+LATEST_EVENTS_PATH = STREAMING_DIR / "latest_events.json"
 
 
 def ensure_directories() -> None:
@@ -39,5 +44,6 @@ def ensure_directories() -> None:
         POWERBI_DIR,
         MAPS_DIR,
         MODEL_DIR,
+        STREAMING_DIR,
     ]:
         path.mkdir(parents=True, exist_ok=True)

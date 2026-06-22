@@ -39,6 +39,7 @@ See [Architecture Documentation](docs/architecture.md) for the Mermaid system di
 - Streamlit dashboard with KPIs, demand charts, congestion trends, and a prediction form.
 - CSV exports in `outputs/powerbi/` for Power BI import.
 - Docker Compose services for the API and dashboard.
+- Optional Redpanda/Kafka live-event simulation with producers, aggregation snapshots, APIs, and a Streamlit page.
 
 ## Project Structure
 
@@ -53,6 +54,10 @@ urbanflow-ai/
     silver/
     gold/
   notebooks/
+  streaming/
+    producers/
+    consumers/
+    smoke_tests/
   src/
     ingestion/
     transformation/
@@ -88,6 +93,12 @@ Optional GIS dependencies are installed separately so the base pipeline stays li
 
 ```bash
 pip install -r requirements-gis.txt
+```
+
+Optional Kafka/Redpanda client dependencies are also isolated:
+
+```bash
+pip install -r requirements-streaming.txt
 ```
 
 Run the full pipeline with synthetic data (the default):
@@ -299,6 +310,28 @@ docker compose -f docker-compose.airflow.yml up -d airflow-webserver airflow-sch
 
 Open `http://localhost:8080` with the local demo credentials `admin` / `admin`, then unpause and trigger the DAG. See the complete [Airflow Guide](airflow/README.md) for real-data mode, optional GIS installation, CLI commands, logs, validation behavior, and shutdown instructions.
 
+## Optional Kafka Streaming
+
+The streaming layer simulates live taxi, weather, and transit-delay events through Kafka-compatible Redpanda without changing the batch pipeline. A mobility consumer maintains atomic demand, congestion, H3, and latest-event snapshots for FastAPI and the Streamlit **Live Mobility** page.
+
+On Windows with Docker Desktop:
+
+```powershell
+python -m pip install -r requirements-streaming.txt
+docker compose -f docker-compose.streaming.yml up -d
+```
+
+Run these in separate PowerShell windows:
+
+```powershell
+python -m streaming.consumers.mobility_event_consumer
+python -m streaming.producers.taxi_event_producer --interval 1
+python -m streaming.producers.weather_event_producer --interval 10
+python -m streaming.producers.transit_delay_producer --interval 5
+```
+
+View Redpanda Console at `http://localhost:8081`, the live dashboard at `http://localhost:8501`, and live API responses under `/live/*`. See the complete [Streaming Guide](streaming/README.md) for topic details, finite demo runs, smoke tests, output files, and reset commands.
+
 ## API Endpoints
 
 - `GET /health`
@@ -308,6 +341,9 @@ Open `http://localhost:8080` with the local demo credentials `admin` / `admin`, 
 - `GET /geo/h3-demand?limit=100`
 - `GET /geo/congestion-hotspots?limit=100`
 - `GET /geo/od-flows?limit=100`
+- `GET /live/demand?limit=100`
+- `GET /live/congestion?limit=100`
+- `GET /live/events/latest?limit=25`
 
 Example prediction payload:
 
@@ -360,7 +396,7 @@ The repository includes a [Demo Assets Checklist](docs/demo_assets_checklist.md)
 | Power BI dashboard | [`powerbi-dashboard.png`](docs/screenshots/powerbi-dashboard.png) | Build from the Power BI guide |
 | Pipeline folders and outputs | [`pipeline-folders-output.png`](docs/screenshots/pipeline-folders-output.png) | Ready to capture |
 | Airflow DAG | [`airflow-dag.png`](docs/screenshots/airflow-dag.png) | Ready after optional Airflow start |
-| Kafka streaming logs | [`kafka-streaming-logs.png`](docs/screenshots/kafka-streaming-logs.png) | Future: Kafka not yet implemented |
+| Kafka streaming logs | [`kafka-streaming-logs.png`](docs/screenshots/kafka-streaming-logs.png) | Ready after optional Redpanda start |
 
 Planned short demos:
 
@@ -376,6 +412,7 @@ Planned short demos:
 - Benchmarked a mean baseline against Random Forest with MLflow-tracked MAE, RMSE, and R2, plus exported feature-importance artifacts and documented model limitations.
 - Created Power BI-ready gold exports and an interactive Streamlit dashboard for demand, congestion, and operational KPIs.
 - Engineered optional H3-based GIS analytics, Folium heatmaps, congestion hotspots, and origin-destination flow APIs while preserving a lightweight non-GIS execution path.
+- Added an optional Kafka-compatible Redpanda layer with realistic event producers, stateful live aggregation, atomic serving snapshots, APIs, and real-time dashboard views.
 
 ## Notes
 

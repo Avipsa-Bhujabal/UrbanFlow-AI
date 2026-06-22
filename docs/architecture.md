@@ -73,6 +73,17 @@ flowchart LR
     GOLD --> CSV
     GEOGOLD --> CSV
     CSV --> POWERBI
+
+    subgraph Streaming[Optional Real-Time Layer]
+        PRODUCERS[Taxi, weather, and<br/>transit event producers]
+        KAFKA[Kafka / Redpanda<br/>three live topics]
+        CONSUMER[Mobility event consumer<br/>stateful aggregation]
+        LIVE[(Live CSV/JSON snapshots<br/>demand, congestion, H3, events)]
+    end
+
+    PRODUCERS --> KAFKA --> CONSUMER --> LIVE
+    LIVE --> API
+    LIVE --> STREAMLIT
 ```
 
 ## Component Responsibilities
@@ -129,6 +140,10 @@ The machine learning stage trains a mean-prediction baseline and a Random Forest
 - **Power BI exports** provide stable CSV contracts for executive, zone, congestion, forecasting, and model-insight reporting.
 - **Folium exports** provide portable HTML maps that can be embedded in Streamlit or opened independently.
 
+### Optional real-time layer
+
+Redpanda provides a Kafka-compatible local broker for `taxi_trips_live`, `weather_events_live`, and `transit_delays_live`. Independent producers emit realistic events while one consumer maintains in-memory demand, congestion, and H3 aggregates. Atomic CSV/JSON snapshots decouple Kafka consumption from FastAPI and Streamlit reads. The entire layer is optional: no Kafka package is imported by the batch pipeline.
+
 ## End-to-End Data Flow
 
 1. The pipeline resolves `data_mode` and checks the expected raw subdirectories.
@@ -166,5 +181,6 @@ The project is intentionally laptop-friendly, but its boundaries mirror common p
 - **Multiple serving contracts** support REST clients, operational dashboards, maps, and BI tools from shared gold data.
 - **Containerization and tests** provide repeatable execution and regression protection.
 - **Optional Airflow orchestration** adds scheduling, retries, observability, dependency management, and output validation without duplicating pipeline business logic.
+- **Optional Kafka-compatible streaming** demonstrates event contracts, topic isolation, consumer aggregation, and real-time serving while keeping batch workloads independent.
 
 A production deployment would replace local folders with object storage and managed Delta tables, schedule the pipeline with an orchestrator, use a model registry, add authentication and observability, and deploy API/dashboard containers behind managed infrastructure. The current architecture keeps those migration paths clear without requiring cloud services for the first runnable version.

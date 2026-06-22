@@ -15,7 +15,7 @@ Do not commit credentials, local usernames, private filesystem paths, API keys, 
 | Power BI dashboard | `docs/screenshots/powerbi-dashboard.png` | Executive Overview page with KPI cards, trend, zone chart, and map | Build using the Power BI guide |
 | Pipeline folders/output | `docs/screenshots/pipeline-folders-output.png` | Bronze/silver/gold folders and Power BI/model outputs | Ready after pipeline run |
 | Airflow DAG | `docs/screenshots/airflow-dag.png` | Successful UrbanFlow DAG graph/grid view | Ready after optional Airflow start |
-| Kafka streaming logs | `docs/screenshots/kafka-streaming-logs.png` | Producer/consumer events with timestamps and clean logs | Future asset; Kafka is not currently implemented |
+| Kafka streaming logs | `docs/screenshots/kafka-streaming-logs.png` | Producer/consumer events with timestamps and clean logs | Ready after optional Redpanda start |
 
 Optional GIFs:
 
@@ -157,7 +157,7 @@ Use ScreenToGif, ShareX, or another trusted Windows recorder:
 
 - Do not fabricate these screenshots from unrelated projects.
 - Airflow should show successful task states for the actual `urbanflow_daily_pipeline` DAG.
-- Capture Kafka only after UrbanFlow has working Kafka modules.
+- Capture Kafka after a successful Redpanda producer/consumer smoke test.
 - Kafka logs should show real UrbanFlow event schemas with secrets and personal data removed.
 
 ## Quality Gate
