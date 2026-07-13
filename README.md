@@ -1,6 +1,17 @@
-# UrbanFlow AI
+# 🚕 UrbanFlow AI
 
 UrbanFlow AI is an end-to-end city mobility analytics platform built around NYC-style taxi trips, weather, and transit delay signals. It demonstrates a practical data engineering workflow from raw ingestion through bronze, silver, and gold layers, then serves analytics through FastAPI, Streamlit, MLflow, and Power BI-ready CSV exports.
+
+**Status:** ✅ GIS dependencies installed • ✅ Pipeline executed • ✅ Maps generated • ✅ Ready to deploy
+
+## Quick Links
+
+- 🚀 **Get Started**: See [Quick Start](#quick-start-with-gis-maps) below
+- 📊 **View the Architecture**: [Architecture Documentation](docs/architecture.md)
+- 🗺️ **See Generated Maps**: [Geospatial Visualizations](#generated-geospatial-visualizations)
+- 📈 **Start the Dashboard**: `streamlit run src/dashboard/app.py`
+- 🔌 **Run the API**: `uvicorn src.api.main:app --reload --port 8000`
+- 📐 **Monitor Models**: `mlflow ui --backend-store-uri ./mlruns`
 
 ## Architecture
 
@@ -80,6 +91,40 @@ urbanflow-ai/
 
 ## Local Setup
 
+### Quick Start (with GIS Maps)
+
+Get the pipeline running with all optional GIS dependencies and generate beautiful interactive maps in under 5 minutes:
+
+```bash
+# 1. Create and activate virtual environment
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+
+# 2. Install core and GIS dependencies
+pip install -r requirements.txt -r requirements-gis.txt
+
+# 3. Run the pipeline to generate data, models, and maps
+python -m src.pipeline --data-mode synthetic --h3-resolution 8
+
+# 4. View interactive maps
+# - outputs/maps/demand_heatmap.html
+# - outputs/maps/congestion_hotspots.html
+# - outputs/maps/od_flows.html
+
+# 5. Start the Streamlit dashboard
+streamlit run src/dashboard/app.py
+# Open http://localhost:8501 → Geospatial Analytics page
+```
+
+The pipeline execution creates:
+- ✅ **Data Pipeline**: Bronze → Silver → Gold marts
+- ✅ **ML Model**: Demand forecasting with MLflow tracking
+- ✅ **Interactive Maps**: Folium visualizations in HTML
+- ✅ **CSV Exports**: Power BI-ready geospatial tables
+- ✅ **API Endpoints**: FastAPI with model inference
+
+### Detailed Setup
+
 ```bash
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\activate
@@ -92,7 +137,7 @@ Optional Spark/Delta dependencies are split out because PySpark is large:
 pip install -r requirements-spark.txt
 ```
 
-Optional GIS dependencies are installed separately so the base pipeline stays lightweight:
+**Optional GIS dependencies** (required for interactive maps):
 
 ```bash
 pip install -r requirements-gis.txt
@@ -209,6 +254,22 @@ outputs/maps/od_flows.html
 ```
 
 The Streamlit multipage application includes a **Geospatial Analytics** page with demand and congestion maps, top H3 cells, and OD route flows.
+
+### Generated Geospatial Visualizations
+
+The following interactive maps are generated when you run the pipeline with GIS dependencies installed:
+
+#### Demand Heatmap by H3 Cells
+![Demand Heatmap](docs/screenshots/gis-demand-heatmap.png)
+*Interactive heatmap showing taxi demand distribution across H3 hexagonal cells across NYC, with darker red indicating higher demand concentration in Manhattan and Downtown Brooklyn.*
+
+#### Congestion Hotspots
+![Congestion Hotspots](docs/screenshots/gis-congestion-hotspots.png)
+*Map highlighting zones experiencing the highest congestion scores based on trip duration and zone-level patterns, with cluster markers showing severity and frequency.*
+
+#### Origin-Destination Flows
+![OD Flows](docs/screenshots/gis-od-flows.png)
+*Flow visualization mapping major taxi trip patterns across the city, showing directional arcs and volume between pickup and dropoff zones.*
 
 ## Model Evaluation
 
@@ -461,7 +522,7 @@ The repository includes a [Demo Assets Checklist](docs/demo_assets_checklist.md)
 | Demo asset | Placeholder | Status |
 | --- | --- | --- |
 | Streamlit dashboard | [`streamlit-dashboard.png`](docs/screenshots/streamlit-dashboard.png) | Ready to capture |
-| GIS demand heatmap | [`gis-demand-heatmap.png`](docs/screenshots/gis-demand-heatmap.png) | Requires optional GIS install |
+| GIS demand heatmap | [`gis-demand-heatmap.png`](docs/screenshots/gis-demand-heatmap.png) | ✅ Generated |
 | FastAPI Swagger | [`fastapi-swagger.png`](docs/screenshots/fastapi-swagger.png) | Ready to capture |
 | MLflow experiment comparison | [`mlflow-experiment.png`](docs/screenshots/mlflow-experiment.png) | Ready after training |
 | Power BI dashboard | [`powerbi-dashboard.png`](docs/screenshots/powerbi-dashboard.png) | Build from the Power BI guide |
@@ -474,6 +535,88 @@ Planned short demos:
 - [`streamlit-dashboard-tour.gif`](docs/gifs/streamlit-dashboard-tour.gif)
 - [`pipeline-run.gif`](docs/gifs/pipeline-run.gif)
 - [`gis-map-interaction.gif`](docs/gifs/gis-map-interaction.gif)
+
+## Next Steps
+
+### 1. **Explore the Interactive Dashboard**
+```bash
+streamlit run src/dashboard/app.py
+```
+Open [http://localhost:8501](http://localhost:8501) and browse:
+- **Overview** → KPIs, demand trends, revenue forecast
+- **Geospatial Analytics** → Interactive maps, H3 cell demand, congestion heatmaps
+- **Model Insights** → Feature importance, prediction form, model diagnostics
+- **UrbanFlow Copilot** → Ask mobility questions in natural language
+
+### 2. **Start the FastAPI Server**
+```bash
+uvicorn src.api.main:app --reload --port 8000
+```
+- API docs: [http://localhost:8000/docs](http://localhost:8000/docs)
+- Health check: `curl http://localhost:8000/health`
+- Try prediction: `POST /predict/demand` with the example payload from API Endpoints section
+
+### 3. **View MLflow Experiment Tracking**
+```bash
+mlflow ui --backend-store-uri ./mlruns
+```
+Open [http://localhost:5000](http://localhost:5000) to compare baseline vs. Random Forest models:
+- Metrics: MAE, RMSE, R2, training/test row counts
+- Feature importance: Ranked features by normalized importance
+
+### 4. **Work with Real Data**
+Place your NYC TLC, NOAA weather, and optional MTA transit CSV or Parquet files in:
+```
+data/raw/taxi/
+data/raw/weather/
+data/raw/transit/  (optional)
+```
+Then run:
+```bash
+python -m src.pipeline --data-mode real
+```
+
+### 5. **Deploy with Docker**
+```bash
+docker compose up --build
+```
+Services will start on:
+- API: `http://localhost:8000`
+- Dashboard: `http://localhost:8501`
+
+### 6. **Enable Optional Streaming**
+```bash
+python -m pip install -r requirements-streaming.txt
+docker compose -f docker-compose.streaming.yml up -d
+
+# In separate terminals:
+python -m streaming.producers.taxi_event_producer --interval 1
+python -m streaming.producers.weather_event_producer --interval 10
+```
+Then view **Live Mobility** page in the dashboard.
+
+### 7. **Run with Airflow Orchestration**
+See [Airflow Guide](airflow/README.md) for production scheduling and DAG visualization on Windows Docker Desktop.
+
+## Troubleshooting
+
+### Maps not generating?
+Ensure GIS dependencies are installed:
+```bash
+pip install -r requirements-gis.txt
+python -m src.pipeline --data-mode synthetic
+# Check outputs/maps/ for HTML files
+```
+
+### Pipeline slow or memory-heavy?
+- Reduce sample size by editing `src/ingestion/generate_synthetic.py`
+- Use `--h3-resolution 6` for faster H3 computation
+- For large real data, consider using PySpark: `pip install -r requirements-spark.txt`
+
+### Dashboard not loading?
+- Ensure port 8501 is not in use: `netstat -ano | findstr :8501` (Windows)
+- Clear Streamlit cache: `rm -r ~/.streamlit/`
+- Reinstall: `pip install --upgrade streamlit`
 
 ## Resume Bullet Points
 
